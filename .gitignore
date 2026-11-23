@@ -1,0 +1,16 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+_tmp/
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+
+# Large bundled binaries (kept locally, not tracked in git)
+src-tauri/binaries/*.exe
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.log

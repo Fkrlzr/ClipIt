@@ -1,0 +1,22 @@
+[package]
+name = "clipit"
+version = "0.1.0"
+description = "Ultra-lightweight heuristic short-form video clipper"
+authors = ["ClipIt"]
+edition = "2021"
+
+[lib]
+name = "clipit_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+regex = "1"
+uuid = { version = "1", features = ["v4"] }
