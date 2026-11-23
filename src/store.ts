@@ -210,6 +210,7 @@ export const useStore = create<AppState>((set, get) => ({
   fetchClipSegment: async (clipId: string) => {
     const proj = get().project;
     if (!proj || proj.sourceType !== "youtube") return;
+    if (get().segmentProgress[clipId] !== undefined) return;
     set((s) => ({
       segmentProgress: { ...s.segmentProgress, [clipId]: 1 },
     }));

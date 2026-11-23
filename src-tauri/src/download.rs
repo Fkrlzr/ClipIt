@@ -1,11 +1,25 @@
 use crate::bins;
 use crate::models::{SegmentInfo, SegmentProgressPayload};
 use regex::Regex;
+use std::collections::HashSet;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
+
+static IN_FLIGHT: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+
+struct InFlightGuard(String);
+impl Drop for InFlightGuard {
+    fn drop(&mut self) {
+        if let Some(m) = IN_FLIGHT.get() {
+            if let Ok(mut set) = m.lock() {
+                set.remove(&self.0);
+            }
+        }
+    }
+}
 
 pub fn download_segment(
     app: &AppHandle,
@@ -19,8 +33,24 @@ pub fn download_segment(
     let seg_start = (start - 5.0).max(0.0);
     let seg_end = end + 5.0;
     let out_path = cache_dir.join(format!("seg-{clip_id}.mp4"));
+
+    // Prevent concurrent downloads for the same clip_id
+    let set_mutex = IN_FLIGHT.get_or_init(|| Mutex::new(HashSet::new()));
+    {
+        let mut set = set_mutex.lock().map_err(|e| e.to_string())?;
+        if set.contains(clip_id) {
+            return Err("Segment download already in progress".to_string());
+        }
+        set.insert(clip_id.to_string());
+    }
+    let _guard = InFlightGuard(clip_id.to_string());
+
     if out_path.exists() {
         let _ = std::fs::remove_file(&out_path);
+    }
+    let part_path = cache_dir.join(format!("seg-{clip_id}.mp4.part"));
+    if part_path.exists() {
+        let _ = std::fs::remove_file(&part_path);
     }
 
     let cache_root = cache_dir.parent().unwrap_or(cache_dir);
@@ -36,6 +66,7 @@ pub fn download_segment(
             "--download-sections",
             &section,
             "--force-keyframes-at-cuts",
+            "--no-part",
             "--merge-output-format",
             "mp4",
             "--newline",
