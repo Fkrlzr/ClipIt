@@ -138,9 +138,11 @@ export function Preview({
     }
   }, [playing, srcPath]);
 
+  const lastTimeRef = useRef(-1);
+
   useEffect(() => {
     let raf = 0;
-    const render = () => {
+    const drawFrame = () => {
       const canvas = canvasRef.current;
       const video = videoRef.current;
       if (canvas && video && video.readyState >= 2) {
@@ -152,7 +154,10 @@ export function Preview({
           } else if (absTime < clip.start - 0.1) {
             video.currentTime = Math.max(0, clip.start - offset);
           }
-          onTimeUpdate(absTime);
+          if (Math.abs(absTime - lastTimeRef.current) > 0.04) {
+            lastTimeRef.current = absTime;
+            onTimeUpdate(absTime);
+          }
 
           ctx.fillStyle = "#000000";
           ctx.fillRect(0, 0, 1080, 1920);
@@ -257,11 +262,27 @@ export function Preview({
           }
         }
       }
-      raf = requestAnimationFrame(render);
     };
-    raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
-  }, [clip, offset, lines, watermark]);
+
+    drawFrame();
+    const v = videoRef.current;
+    v?.addEventListener("seeked", drawFrame);
+    v?.addEventListener("loadeddata", drawFrame);
+
+    if (playing) {
+      const loop = () => {
+        drawFrame();
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      v?.removeEventListener("seeked", drawFrame);
+      v?.removeEventListener("loadeddata", drawFrame);
+    };
+  }, [clip, offset, lines, watermark, playing]);
 
   return (
     <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-ink grid-bg-dark p-4">
