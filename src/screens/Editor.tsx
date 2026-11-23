@@ -17,6 +17,7 @@ export function Editor() {
     encoder,
     settings,
     segmentProgress,
+    chatStatus,
     error,
     closeProject,
     selectClip,
@@ -120,7 +121,21 @@ export function Editor() {
 
         <div className="flex shrink-0 items-center gap-2">
           <Badge tone={project.hasHeat ? "ok" : "off"}>Heatmap</Badge>
-          <Badge tone={project.hasChat ? "ok" : "off"}>Chat</Badge>
+          <Badge
+            tone={
+              project.hasChat
+                ? "ok"
+                : chatStatus === "fetching"
+                ? "accent"
+                : "off"
+            }
+          >
+            {project.hasChat
+              ? "Chat"
+              : chatStatus === "fetching"
+              ? "Chat..."
+              : "Chat"}
+          </Badge>
           <Badge tone={project.hasAudio ? "ok" : "off"}>Audio</Badge>
           <Badge tone={project.hasCaptions ? "ok" : "off"}>Captions</Badge>
           <Badge tone="ink">{formatEncoderLabel(encoder)}</Badge>

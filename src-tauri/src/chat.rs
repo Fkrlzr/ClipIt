@@ -8,11 +8,13 @@ pub struct ParsedChat {
     pub messages: Vec<(f64, String)>,
 }
 
-fn hype_regex() -> &'static Regex {
+pub fn hype_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?i)\b(wk(wk)+|wkwk\w*|panik|anjay|anjir|kocak|bocil|gg+|ngakak|lol|lmao)\b|\?{3,}")
-            .unwrap()
+        Regex::new(
+            r"(?i)\b(wk(wk)+|wkwk\w*|panik|anjay|anjir|kocak|bocil(?:\s+(?:kematian|dengki))?|detsokripi|detsit|alomani|skem|gg+|ngakak|lol|lmao|oh\s+no+|just\s+wow)\b|(?:wow[\s,!]+){2,}|\?{3,}"
+        )
+        .unwrap()
     })
 }
 

@@ -99,6 +99,7 @@ pub fn default_settings(output_dir: String) -> Settings {
             ],
             hype: vec![
                 "wkwk", "panik", "anjay", "kocak", "gg", "gila", "parah", "bocil", "mantap",
+                "detsokripi", "detsit", "wow", "kematian", "dengki", "alomani", "skem", "noo",
             ]
             .into_iter()
             .map(String::from)

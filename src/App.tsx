@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import {
   onAnalysisProgress,
   onChatReady,
+  onChatStatus,
   onExportDone,
   onExportError,
   onExportProgress,
@@ -34,7 +35,14 @@ export default function App() {
       onChatReady((pid) => {
         const cur = useStore.getState().project;
         if (cur && cur.id === pid) {
+          useStore.setState({ chatStatus: "ready" });
           reanalyze();
+        }
+      }),
+      onChatStatus((p) => {
+        const cur = useStore.getState().project;
+        if (cur && cur.id === p.projectId) {
+          useStore.setState({ chatStatus: p.status });
         }
       }),
       onSegmentProgress((p) => {

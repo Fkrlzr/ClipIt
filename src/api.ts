@@ -62,6 +62,15 @@ export function onChatReady(cb: (projectId: string) => void): Promise<UnlistenFn
   return listen<string>("chat-ready", (e) => cb(e.payload));
 }
 
+export function onChatStatus(
+  cb: (payload: { projectId: string; status: "fetching" | "ready" | "none" }) => void
+): Promise<UnlistenFn> {
+  return listen<{ projectId: string; status: "fetching" | "ready" | "none" }>(
+    "chat-status",
+    (e) => cb(e.payload)
+  );
+}
+
 export function onSegmentProgress(
   cb: (payload: SegmentProgressPayload) => void
 ): Promise<UnlistenFn> {

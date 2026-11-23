@@ -160,6 +160,8 @@ pub struct SignalsData {
     pub chat: Vec<f32>,
     pub chat_hype: Vec<f32>,
     pub audio: Vec<f32>,
+    #[serde(default)]
+    pub caption: Vec<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

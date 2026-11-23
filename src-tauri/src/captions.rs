@@ -231,6 +231,25 @@ pub fn apply_slang_dict(words: &[CaptionWord], dict: &SlangDict) -> Vec<CaptionW
     updated_words
 }
 
+pub fn caption_signal_series(words: &[CaptionWord], duration: f64) -> Vec<f32> {
+    let total_secs = duration.ceil().max(1.0) as usize;
+    let mut series = vec![0.0f32; total_secs];
+    if words.is_empty() {
+        return series;
+    }
+    let re = crate::chat::hype_regex();
+    for w in words {
+        let sec = (w.start.floor().max(0.0) as usize).min(total_secs - 1);
+        let boost = if w.kind == "hype" || w.kind == "censored" || re.is_match(&w.text) {
+            3.5
+        } else {
+            1.0
+        };
+        series[sec] += boost;
+    }
+    series
+}
+
 pub fn group_caption_lines(words: &[CaptionWord]) -> Vec<CaptionLine> {
     let mut lines: Vec<CaptionLine> = Vec::new();
     let mut cur: Vec<CaptionWord> = Vec::new();

@@ -31,6 +31,7 @@ interface AppState {
   segmentProgress: Record<string, number>;
   exportJobs: Record<string, ExportJobState>;
   settingsOpen: boolean;
+  chatStatus: "idle" | "fetching" | "ready" | "none";
 
   init: () => Promise<void>;
   refreshRecent: () => Promise<void>;
@@ -82,6 +83,7 @@ export const useStore = create<AppState>((set, get) => ({
   segmentProgress: {},
   exportJobs: {},
   settingsOpen: false,
+  chatStatus: "idle",
 
   init: async () => {
     try {
@@ -118,6 +120,7 @@ export const useStore = create<AppState>((set, get) => ({
         selectedClipId: firstId,
         loadingStage: null,
         loadingMessage: null,
+        chatStatus: project.hasChat ? "ready" : "fetching",
       });
       get().refreshRecent();
       if (firstId) {
@@ -148,6 +151,7 @@ export const useStore = create<AppState>((set, get) => ({
         selectedClipId: firstId,
         loadingStage: null,
         loadingMessage: null,
+        chatStatus: project.hasChat ? "ready" : "fetching",
       });
       get().refreshRecent();
     } catch (e) {

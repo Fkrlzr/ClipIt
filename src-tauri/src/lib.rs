@@ -129,12 +129,15 @@ async fn create_project_youtube(
 
     let has_heat = !probe_res.heat.is_empty();
     let has_captions = !probe_res.words.is_empty();
+    let styled_for_sig = captions::apply_slang_dict(&probe_res.words, &settings.slang);
+    let caption_sig = captions::caption_signal_series(&styled_for_sig, probe_res.duration);
 
     let signals = SignalsData {
         heat: probe_res.heat,
         chat: Vec::new(),
         chat_hype: Vec::new(),
         audio: Vec::new(),
+        caption: caption_sig,
     };
     probe::save_signals(&cache_dir, &signals)?;
     std::fs::write(
@@ -184,17 +187,22 @@ async fn create_project_youtube(
     let dur_bg = project.duration;
     let cdir_bg = cache_dir.clone();
     std::thread::spawn(move || {
-        if let Ok((per_sec, hype_per_sec, msgs)) =
-            probe::fetch_live_chat_background(url, cdir_bg.clone(), dur_bg)
-        {
-            let mut sig = probe::load_signals(&cdir_bg);
-            sig.chat = per_sec;
-            sig.chat_hype = hype_per_sec;
-            let _ = probe::save_signals(&cdir_bg, &sig);
-            if let Ok(json) = serde_json::to_string(&msgs) {
-                let _ = std::fs::write(cdir_bg.join("chat.json"), json);
+        let _ = app_bg.emit("chat-status", serde_json::json!({ "projectId": pid_bg, "status": "fetching" }));
+        match probe::fetch_live_chat_background(url, cdir_bg.clone(), dur_bg) {
+            Ok((per_sec, hype_per_sec, msgs)) => {
+                let mut sig = probe::load_signals(&cdir_bg);
+                sig.chat = per_sec;
+                sig.chat_hype = hype_per_sec;
+                let _ = probe::save_signals(&cdir_bg, &sig);
+                if let Ok(json) = serde_json::to_string(&msgs) {
+                    let _ = std::fs::write(cdir_bg.join("chat.json"), json);
+                }
+                let _ = app_bg.emit("chat-status", serde_json::json!({ "projectId": pid_bg, "status": "ready" }));
+                let _ = app_bg.emit("chat-ready", pid_bg);
             }
-            let _ = app_bg.emit("chat-ready", pid_bg);
+            Err(_) => {
+                let _ = app_bg.emit("chat-status", serde_json::json!({ "projectId": pid_bg, "status": "none" }));
+            }
         }
     });
 
@@ -254,6 +262,7 @@ async fn create_project_local(
         chat: Vec::new(),
         chat_hype: Vec::new(),
         audio: audio_db,
+        caption: Vec::new(),
     };
     probe::save_signals(&cache_dir, &signals)?;
 

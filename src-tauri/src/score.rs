@@ -66,6 +66,21 @@ pub fn normalize_audio(audio_db: &[f32]) -> Vec<f32> {
         .collect()
 }
 
+pub fn normalize_caption(caption: &[f32]) -> Vec<f32> {
+    if caption.is_empty() {
+        return Vec::new();
+    }
+    let base = rolling_mean(caption, 120);
+    caption
+        .iter()
+        .enumerate()
+        .map(|(i, &val)| {
+            let b = base[i].max(0.5);
+            ((val / b - 1.0) / 2.5).clamp(0.0, 1.0)
+        })
+        .collect()
+}
+
 pub fn score_windows(
     signals: &SignalsData,
     duration: f64,
@@ -79,8 +94,9 @@ pub fn score_windows(
     let has_heat = !signals.heat.is_empty();
     let has_chat = !signals.chat.is_empty();
     let has_audio = !signals.audio.is_empty();
+    let has_caption = !signals.caption.is_empty() && signals.caption.iter().any(|&v| v > 0.0);
 
-    if !has_heat && !has_chat && !has_audio {
+    if !has_heat && !has_chat && !has_audio && !has_caption {
         return Vec::new();
     }
 
@@ -99,18 +115,32 @@ pub fn score_windows(
     } else {
         vec![0.0; total_secs]
     };
+    let ncap = if has_caption {
+        normalize_caption(&signals.caption)
+    } else {
+        vec![0.0; total_secs]
+    };
 
     let wh = if has_heat { weights.heat.max(0.0) } else { 0.0 };
     let wc = if has_chat { weights.chat.max(0.0) } else { 0.0 };
     let wa = if has_audio { weights.audio.max(0.0) } else { 0.0 };
-    let wsum = (wh + wc + wa).max(1e-6);
+    // Use caption density/hype when primary signals are missing, or as a 0.15 helper when heat is absent
+    let wcap = if !has_heat && !has_chat && !has_audio {
+        1.0
+    } else if has_caption && !has_heat {
+        0.15
+    } else {
+        0.0
+    };
+    let wsum = (wh + wc + wa + wcap).max(1e-6);
 
     let mut combined = vec![0.0f64; total_secs];
     for s in 0..total_secs {
         let vh = *nh.get(s).unwrap_or(&0.0) as f64;
         let vc = *nc.get(s).unwrap_or(&0.0) as f64;
         let va = *na.get(s).unwrap_or(&0.0) as f64;
-        combined[s] = (wh * vh + wc * vc + wa * va) / wsum;
+        let vcap = *ncap.get(s).unwrap_or(&0.0) as f64;
+        combined[s] = (wh * vh + wc * vc + wa * va + wcap * vcap) / wsum;
     }
 
     // Moving average over clip_length
@@ -220,6 +250,7 @@ mod tests {
             chat: vec![],
             chat_hype: vec![],
             audio: vec![],
+            caption: vec![],
         };
         let w = Weights {
             heat: 0.5,
